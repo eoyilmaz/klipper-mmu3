@@ -109,7 +109,9 @@ class ZoffsetCalibration:
         px,py,pz = self.printer.lookup_object('probe').get_offsets()
         
         probe_pressure_z = (float(zendstop_p[2]) + float(zendstop_p1[2]))/2
-        probe_z = float(zendstop_P2[2]) 
+        # bed_z has the probe z_offset already subtracted, add it back to get
+        # the raw Z trigger height that the calculation below expects
+        probe_z = float(zendstop_P2.bed_z) + pz
         diffbedendstop =  probe_pressure_z - probe_z
 
         offset = self.rounding((diffbedendstop - self.internalendstopoffset) + offsetadjust + pz,3)
