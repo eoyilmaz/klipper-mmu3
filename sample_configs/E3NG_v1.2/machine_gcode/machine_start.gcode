@@ -33,10 +33,10 @@ M190 S{first_layer_bed_temperature[0]} ; wait for bed temp to stabilize
 ; 1. Initial Home (Native Eddy handles drift automatically based on its temperature)
 G28 ; home all axis
 
-; 2. Tram the bed
-G0 Z5 F1200
-Z_TILT_ADJUST
-G28 Z
+; ; 2. Tram the bed
+; G0 Z5 F1200
+; Z_TILT_ADJUST
+; G28 Z
 
 ; 3. Get a drift-free Z reference via a tap probe (uses the already-calibrated
 ;    tap_threshold - does NOT re-run guess/refine/verify)
