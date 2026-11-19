@@ -40,8 +40,13 @@ G28 ; home all axis
 
 ; 3. Get a drift-free Z reference via a tap probe (uses the already-calibrated
 ;    tap_threshold - does NOT re-run guess/refine/verify)
+G0 X200 Y200 F{travel_speed*60}
+G0 Z0.4 F1200 ; move the nozzle close to bed so we prevent the filament from oozing
 M109 S200
+G0 Z5 F1200 ; move the nozzle close to bed so we prevent the filament from oozing
 WIPE_NOZZLE
+; Move onto the silicone brush
+G0 X185
 M104 S130
 M106 S255 ; full blast fan to help nozzle cool
 TEMPERATURE_WAIT SENSOR=extruder MAXIMUM=135
