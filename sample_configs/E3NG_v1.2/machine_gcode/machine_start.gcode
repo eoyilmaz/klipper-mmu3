@@ -27,7 +27,7 @@ BED_MESH_CLEAR
 
 G90 ; use absolute coordinates
 M83 ; extruder relative mode
-M104 S130; S{first_layer_temperature[0]} ; set final nozzle temp
+M104 S200
 M190 S{first_layer_bed_temperature[0]} ; wait for bed temp to stabilize
 
 ; 1. Initial Home (Native Eddy handles drift automatically based on its temperature)
@@ -42,11 +42,11 @@ G28 ; home all axis
 ;    tap_threshold - does NOT re-run guess/refine/verify)
 G0 X200 Y200 F{travel_speed*60}
 G0 Z0.4 F1200 ; move the nozzle close to bed so we prevent the filament from oozing
-M109 S200
+M109 S200 ; heat to smoothen the filament
 G0 Z5 F1200 ; move the nozzle close to bed so we prevent the filament from oozing
 WIPE_NOZZLE
 ; Move onto the silicone brush
-G0 X185
+G0 X183 Y245
 M104 S130
 M106 S255 ; full blast fan to help nozzle cool
 TEMPERATURE_WAIT SENSOR=extruder MAXIMUM=135
@@ -74,7 +74,7 @@ M400
 
 M109 S{first_layer_temperature[0]} ; heat the nozzle and waiting it to stabilize
 T[initial_tool] ; load the first tool, same as MMU_CHANGE_TOOL TOOL=[initial_tool]
-FLUSH LENGTH=32 FIRST_SPEED=500 SPEED=500
+FLUSH LENGTH=56 FIRST_SPEED=500 SPEED=500
 
 ; prime the nozzle
 G1 Z10 F1200
