@@ -1,7 +1,6 @@
 """Color enum related test are situated here."""
 
 # Standard Library Imports
-import sys
 from enum import Enum
 
 # Third-Party Imports
@@ -77,15 +76,9 @@ def test_to_color_color_is_skipped():
     with pytest.raises(TypeError) as cm:
         _ = Color.to_color()
 
-    py_error_message = {
-        8: "to_color() missing 1 required positional argument: 'color'",
-        9: "to_color() missing 1 required positional argument: 'color'",
-        10: "Color.to_color() missing 1 required positional argument: 'color'",
-        11: "Color.to_color() missing 1 required positional argument: 'color'",
-        12: "Color.to_color() missing 1 required positional argument: 'color'",
-        13: "Color.to_color() missing 1 required positional argument: 'color'",
-    }[sys.version_info.minor]
-    assert str(cm.value) == py_error_message
+    assert str(cm.value) == (
+        "Color.to_color() missing 1 required positional argument: 'color'"
+    )
 
 
 def test_to_color_color_is_none():

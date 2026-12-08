@@ -15,11 +15,11 @@ classifiers = [
     "Environment :: X11 Applications",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Printing",
 ]
 description = "An addon for Klipper to manage/utilize Prusa MMU3 device."
@@ -30,7 +30,7 @@ maintainers = [
 ]
 name = "klipper-mmu3"
 readme = "README.md"
-requires-python = ">= 3.9"
+requires-python = ">= 3.10"
 
 [project.urls]
 "Home Page" = "https://github.com/eoyilmaz/klipper-configs"
@@ -180,7 +180,7 @@ pythonpath = [
 
 [tool.tox]
 requires = ["tox>=4.23.2"]
-env_list = ["3.9", "3.10", "3.11", "3.12", "3.13"]
+env_list = ["3.10", "3.11", "3.12", "3.13", "3.14"]
 
 [tool.tox.env_run_base]
 description = "run the tests with pytest"
