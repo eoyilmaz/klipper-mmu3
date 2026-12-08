@@ -268,6 +268,13 @@ The extension supplies all the necessary gcode commands.
    the whole sequence over. `printer.mmu.pending_operation` and
    `.filament_pos_name` report the current recovery state.
 
+   If the filament switch sensor detects filament but FINDA doesn't, the MMU
+   can't pull the filament back: either it is broken (or ran out) and the rest
+   is still in the extruder, or the sensor is stuck. Unloading, loading and
+   homing then stop with an error right away instead of retrying. Remove the
+   filament from the extruder or free the sensor, then run `MMU_RETRY` (or
+   `RESUME_MMU` to also resume the print).
+
 7. `RESUME_MMU` / `RESUME_MMU FORCE=1`
 
    `RESUME_MMU` runs `MMU_RETRY` first and only resumes the print if the
