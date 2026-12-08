@@ -42,7 +42,7 @@ G28 ; home all axis
 ;    tap_threshold - does NOT re-run guess/refine/verify)
 G0 X200 Y200 F{travel_speed*60}
 G0 Z0.4 F1200 ; move the nozzle close to bed so we prevent the filament from oozing
-M109 S200 ; heat to smoothen the filament
+TEMPERATURE_WAIT SENSOR=extruder MINIMUM=200 ; heat to smoothen the filament
 G0 Z5 F1200 ; move the nozzle close to bed so we prevent the filament from oozing
 WIPE_NOZZLE
 ; Move onto the silicone brush
