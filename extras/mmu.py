@@ -2574,6 +2574,41 @@ class MMU:
         )
         return self.finda_triggered
 
+    def check_filament_within_reach(self, park: bool = False) -> None:
+        """Raise an error if only the filament switch sensor detects filament.
+
+        A filament reaching the switch sensor from the MMU is also in FINDA.
+        If FINDA is empty, the filament broke (or ran out) and the rest is
+        still in the extruder, or the switch sensor is falsely triggered. The
+        pulley has nothing to pull in either case, so this raises instead of
+        returning False: it also ends the retries of the callers, and
+        :func:`auto_pause` shows the message in the recovery prompt.
+
+        Without FINDA (``enable_no_selector_mode``) nothing is checked.
+
+        Args:
+            park (bool): Move the filament that just left FINDA out of the
+                selector first, so another gate can be selected afterwards.
+
+        Raises:
+            CommandError: If the switch sensor detects filament but FINDA
+                doesn't.
+        """
+        # FINDA first, querying it waits for the queued moves
+        if (
+            self.enable_no_selector_mode
+            or self.is_filament_in_finda()
+            or not self.is_filament_in_switch_sensor()
+        ):
+            return
+        if park:
+            self.unload_filament_from_finda()
+        raise self.printer.command_error(
+            "The filament switch sensor detects filament but FINDA doesn't. "
+            "Either the filament is broken in the extruder or the sensor is "
+            "falsely triggered. Remove the filament or fix the sensor, then retry."
+        )
+
     def enable_steppers(self) -> None:
         """Enable the idler and selector so they hold their positions.
 
@@ -2723,8 +2758,9 @@ class MMU:
         self.toolhead.wait_moves()
         self.idler_stepper.do_set_position(0)
 
-        # park
-        self.unselect_gate()
+        # the idler is homed, parking it doesn't need the whole MMU homed
+        if not self.is_paused:
+            self.park_idler()
 
         self.respond_debug("Finished homing")
 
@@ -2740,6 +2776,7 @@ class MMU:
         Returns:
             bool: True, if homed, False otherwise.
         """
+        self.check_filament_within_reach()
         with FilamentSwitchSensorManager(
             self.filament_switch_sensor,
             False,
@@ -3124,6 +3161,10 @@ class MMU:
                 ok = self.load_gate(op.to_gate)
             else:  # UNLOAD / EJECT / degenerate TOOL_CHANGE
                 ok = self.unload_gate()
+        except self.printer.command_error as e:
+            # RESUME_MMU isn't wrapped with auto_pause, report it here
+            op.error = str(e)
+            self.display_status_msg(op.error)
         finally:
             self.is_paused = not ok
 
@@ -3251,6 +3292,12 @@ class MMU:
         else:
             self.respond_debug("Unselecting while no gate is selected!")
 
+        self.park_idler()
+        self.respond_debug("Unselect gate is complete!")
+        return True
+
+    def park_idler(self) -> None:
+        """Move the homed idler to its parking position, no gate is selected."""
         self.idler_stepper.do_move(
             self.idler_positions[-1],
             self.idler_speed,
@@ -3258,8 +3305,6 @@ class MMU:
             sync=False,
         )
         self.current_gate = None
-        self.respond_debug("Unselect gate is complete!")
-        return True
 
     def retry_load_filament_to_hotend(self) -> bool:
         """Try to load the filament to the hotend.
@@ -3407,6 +3452,24 @@ class MMU:
             self.toolhead.wait_moves()
         return True
 
+    def retry_unload_until_switch_sensor_clears(self) -> bool:
+        """Retry the unload until the filament leaves the switch sensor.
+
+        Only while FINDA detects the filament, see
+        :meth:`check_filament_within_reach`.
+
+        Returns:
+            bool: True if the switch sensor is clear, False if it still detects
+                filament after ``unload_retry`` tries.
+        """
+        for _ in range(self.unload_retry):
+            self.check_filament_within_reach(park=True)
+            if not self.is_filament_in_switch_sensor():
+                return True
+            self.retry_unload_filament_from_hotend()
+        self.check_filament_within_reach(park=True)
+        return not self.is_filament_in_switch_sensor()
+
     @tracks_filament()
     def unload_filament_from_hotend(self) -> bool:
         """Unload the filament from the nozzle (without RAMMING !!!).
@@ -3450,13 +3513,9 @@ class MMU:
         if (
             self.filament_switch_sensor_position
             != FilamentSwitchSensorPosition.PreGears
+            and not self.retry_unload_until_switch_sensor_clears()
         ):
-            if self.is_filament_in_switch_sensor():
-                for _ in range(self.unload_retry):
-                    self.retry_unload_filament_from_hotend()
-
-            if self.is_filament_in_switch_sensor():
-                return False
+            return False
 
         self.filament_pos = min(self.filament_pos, FilamentPos.AT_EXTRUDER)
         self.respond_debug("Filament removed")
@@ -4038,20 +4097,20 @@ class MMU:
                 check_trigger=False,
             )
 
+            # once FINDA is clear, the switch sensor must be too
+            self.check_filament_within_reach(park=True)
+
             # if the filament sensor is pre-gears, check if we were able to
             # pull the filament out.
             if (
                 self.filament_switch_sensor_position
                 == FilamentSwitchSensorPosition.PreGears
-                and self.is_filament_in_switch_sensor()
+                and not self.retry_unload_until_switch_sensor_clears()
             ):
-                for _ in range(self.unload_retry):
-                    self.retry_unload_filament_from_hotend()
-                if self.is_filament_in_switch_sensor():
-                    self.display_status_msg(
-                        "Filament stuck in extruder, cannot retract to FINDA!"
-                    )
-                    return False
+                self.display_status_msg(
+                    "Filament stuck in extruder, cannot retract to FINDA!"
+                )
+                return False
 
             # if filament is still in finda, get into an unload loop...
             if (
@@ -4266,6 +4325,7 @@ class MMU:
         if self.filament_pos == FilamentPos.LOADED:
             # nothing to load, so no load hooks either
             return self.move_filament_to(FilamentPos.LOADED, gate)
+        self.check_filament_within_reach()
         if not self.run_user_macro(PRE_LOAD_MACRO):
             return False
         if self.filament_pos < FilamentPos.AT_EXTRUDER and not self.select_gate(gate):
@@ -4285,6 +4345,8 @@ class MMU:
         if self.is_paused:
             self.respond_debug("MMU is paused, cannot unload!")
             return False
+
+        self.check_filament_within_reach()
 
         if self.loaded_gate is None:
             self.respond_debug("Current filament is None!")

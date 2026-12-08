@@ -91,6 +91,7 @@ def make_mmu(macros=(), failing=()) -> MMU:
     mmu.respond_info = lambda msg: mmu.calls.append(("info", msg))
     mmu.validate_extruder_is_hot_enough = lambda: True
     mmu.is_filament_in_switch_sensor = lambda: False
+    mmu.is_filament_in_finda = lambda: mmu.filament_pos > FilamentPos.UNLOADED
 
     def run_script_from_command(script):
         mmu.calls.append(("macro", script))
