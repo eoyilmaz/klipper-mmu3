@@ -1,3 +1,9 @@
+
+; set the leds on
+UPDATE_DELAYED_GCODE ID=LEDS_OFF DURATION=0 ; cancel the delayed turn off of the previous print
+SET_PIN PIN=main_led VALUE=1
+SET_LED LED="toolhead_led" RED=1 GREEN=1 BLUE=1 SYNC=0 TRANSMIT=1
+
 CLEAR_PAUSE ; To prevent "Already Paused" errors...
 SET_GCODE_OFFSET Z=0 ; Clear any z-adjustments
 ; the tools the print uses, one line per MMU gate (the COLOR and NAME quotes
@@ -17,9 +23,6 @@ MMU_SLICER_TOOL_MAP RESET=1 INITIAL_TOOL=[initial_tool] TOTAL_TOOLCHANGES=[total
 {if is_extruder_used[10]}MMU_SLICER_TOOL_MAP TOOL=10 COLOR="{filament_colour[10]}" MATERIAL="{filament_type[10]}" TEMP={nozzle_temperature_initial_layer[10]} NAME="{filament_settings_id[10]}"{endif}
 {if is_extruder_used[11]}MMU_SLICER_TOOL_MAP TOOL=11 COLOR="{filament_colour[11]}" MATERIAL="{filament_type[11]}" TEMP={nozzle_temperature_initial_layer[11]} NAME="{filament_settings_id[11]}"{endif}
 MMU_PRINT_START ; start the MMU print job, resets the job statistics, checks the tools
-SET_PIN PIN=main_led VALUE=1.00
-; SET_FILAMENT_SENSOR SENSOR=my_filament_sensor ENABLE=0
-; SET_FILAMENT_SENSOR SENSOR=encoder_sensor ENABLE=0
 
 ; clear any remaining skew, eddy tap offset and bed mesh values
 SET_SKEW CLEAR=1

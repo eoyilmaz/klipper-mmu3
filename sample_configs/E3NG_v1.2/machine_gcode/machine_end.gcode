@@ -26,4 +26,6 @@ MMU_MOTORS_OFF ; disable the MMU steppers
 
 MMU_PRINT_END STATE=complete ; end the MMU print job
 
-; SET_PIN PIN=main_led VALUE=0 ; turn off main LED
+; turn off the LEDs after 1 minute, OctoEverywhere takes a photo when the print
+; finishes
+UPDATE_DELAYED_GCODE ID=LEDS_OFF DURATION=60
