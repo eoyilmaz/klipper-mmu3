@@ -10,3 +10,7 @@ END_PRINT
 {endif}
 ; and stop the fans after 1 hour
 UPDATE_DELAYED_GCODE ID=STOP_FUME_EXTRACTION DURATION=1800
+
+; turn off the LEDs after 1 minute, OctoEverywhere takes a photo when the print
+; finishes
+UPDATE_DELAYED_GCODE ID=LEDS_OFF DURATION=60
